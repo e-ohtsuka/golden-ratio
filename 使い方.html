@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoldenRatio | 使い方（v1.00）</title>
+<style>
+:root {--bg:#242424;--panel:#363636;--border:#595959;--text:#F2F2F2;--muted:#BDBDBD;--accent:#008080}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.85 "Yu Gothic UI",Meiryo,"Noto Sans CJK JP",sans-serif}
+header,main,footer{max-width:930px;margin:auto;padding:20px}header{padding-top:35px}h1{margin:0;font-size:29px}h2{font-size:19px;margin:0 0 12px;padding-left:11px;border-left:4px solid var(--accent)}section{padding:21px 24px;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:0 0 15px}p{margin:8px 0 13px}.subtle{color:var(--muted)}code{font-family:Consolas,"Cascadia Code",monospace;background:#484848;padding:2px 5px;border-radius:3px}.table-wrap{width:100%;overflow:auto}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--border);padding:9px;text-align:left}th{color:var(--text);background:#484848}.value{display:inline-block;padding:1px 8px;background:white;color:#111;border-radius:3px;font-weight:bold}.shot{display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--border);margin:auto}.note{border-left:4px solid var(--accent);padding:8px 12px;background:#263737}footer{color:var(--muted);font-size:12px;padding-bottom:32px}li{margin:5px 0}@media(max-width:620px){section{padding:16px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>GoldenRatio</h1><p class="subtle">入力値から、比率 1 : r の相手の数値を求めるミニツール</p></header>
+<main>
+<section><h2>最初に知ってほしいこと</h2>
+<p>例えば黄金比 <strong>1 : 1.618</strong> に対して、入力値を <strong>100</strong> とします。<strong>xは求めたい数値</strong>です。</p>
+<div class="table-wrap"><table><thead><tr><th>画面の見出し</th><th>考え方</th><th>結果</th></tr></thead><tbody>
+<tr><td><strong>100 : x</strong>（左列）</td><td>100を比率の <strong>1側</strong> に置く</td><td><span class="value">161.80</span>（100 × 1.618）</td></tr>
+<tr><td><strong>x : 100</strong>（右列）</td><td>100を比率の <strong>1.618側</strong> に置く</td><td><span class="value">61.80</span>（100 ÷ 1.618）</td></tr>
+</tbody></table></div><p class="note">「短辺・長辺」とは決めません。<strong>普段使う「100 : x」の結果を比率名のすぐ右</strong>に配置しています。</p></section>
+<section><h2>画面</h2><p>以下は100を入力して計算した場合の画面です。起動直後は入力値と結果欄が空欄です。</p><img class="shot" src="docs/画面見本_Windows実機.png" alt="GoldenRatioのミニウィンドウ。右揃えの大きな入力欄、計算ボタン、比率と結果2列が並んでいる"><p class="subtle" style="font-size:12px">Windows実機で100を入力し計算した画面です。環境によってフォントや部品の見た目が異なる場合があります。</p></section>
+<section><h2>GitHubでも読める操作説明</h2><p>基本操作は同梱の <a href="docs/操作ガイド.md" style="color:#70cccc">docs/操作ガイド.md</a> にもまとめています。掲載画像はWindows実機で撮影した画面です。</p></section>
+<section><h2>操作方法</h2><ol>
+<li>起動時は空欄です。上部の白い<strong>入力値</strong>欄へ数値を入力します。電卓と同じように数字は右揃えです。</li>
+<li><strong>計算 (Enter)</strong>をクリック、または入力欄で<strong>Enter</strong>キーを押します。</li>
+<li>左の「入力値 : x」に入力値×比率、右の「x : 入力値」に入力値÷比率を表示します。</li>
+<li>結果欄を<strong>クリックするとコピー</strong>できます。</li>
+<li>「小数点以下」から0〜4桁を選択すると、結果が再計算されます。</li>
+<li>右上の「?」で簡単な説明を再確認できます。</li>
+</ol><p>未入力のまま計算ボタンを押した場合や、数字ではない文字・負数・無限大を入力した場合は、下部にエラーが出ます。入力値を編集すると古い計算結果はいったん消えます。非常に大きな数は指数表記で表示される場合があります。</p></section>
+<section><h2>比率・テーマについて</h2><p>元プログラムの6種類の比率を引き継いでいます。比率は小数3桁の近似値です。</p><p>背景などにはGUI Design Studioで作成した暗色テーマを使用しています。入力欄と結果欄だけは<strong>白地・黒文字</strong>をプログラム側で指定し、数値を読みやすくしています。</p></section>
+</main>
+<footer>GoldenRatio v1.00 / Python・Tkinter</footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Python / environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+# Build products and local editor state
+build/
+dist/
+*.spec
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
