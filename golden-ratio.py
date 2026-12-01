@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -49,6 +50,19 @@ DEFAULT_COLORS = {
 FIELD_BG = "#FFFFFF"   # 入力欄・結果欄はテーマ色と独立して白地にする。
 FIELD_FG = "#111111"   # 白地に十分なコントラストを持つ黒系文字。
 FIELD_BORDER = "#AAB7C2"
+
+
+def enable_windows_dpi_awareness() -> None:
+    """MemoChaと同じシステムDPI認識をTkの起動前に設定する。"""
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    try:
+        # EXEのマニフェストで設定済みの場合はその設定が使われる。
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (OSError, AttributeError):
+        ctypes.windll.user32.SetProcessDPIAware()
 
 
 def calculate_pair(value: float, ratio: float) -> tuple[float, float]:
@@ -129,6 +143,7 @@ def heading_for(raw: str) -> tuple[str, str]:
 class GoldenRatioApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
+        self.dpi_scale = root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1
         self.colors = read_colors()
         self.font = choose_font(root)
         self.input_var = tk.StringVar(value="")
@@ -144,26 +159,31 @@ class GoldenRatioApp:
         root.configure(bg=self.colors["background"])
         self._styles()
         self._build_ui()
-        # 解像度・Windowsの文字拡大率による部品の欠けを避ける。
+        # Tkに任せるポイント指定の文字とは別に、固定の設計寸法だけを換算する。
         root.update_idletasks()
-        fit_height = max(505, root.winfo_reqheight() + 5)
-        root.geometry(f"455x{fit_height}")
-        root.minsize(455, fit_height)
+        fit_width = max(self._pixels(455), root.winfo_reqwidth())
+        fit_height = max(self._pixels(505), root.winfo_reqheight() + 5)
+        root.geometry(f"{fit_width}x{fit_height}")
+        root.minsize(fit_width, fit_height)
         self.input_var.trace_add("write", lambda *_: self._on_input_changed())
         self._update_headers()
         root.after_idle(self.input_entry.focus_set)
         root.bind("<Return>", self._enter_to_calculate)
 
+    def _pixels(self, value: int) -> int:
+        return round(value * self.dpi_scale)
+
     def _styles(self) -> None:
         c = self.colors
+        px = self._pixels
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure("G.TButton", background=c["accent"], foreground=c["accent_text"],
-                        relief="flat", borderwidth=0, padding=(14, 9),
+                        relief="flat", borderwidth=0, padding=(px(14), px(9)),
                         font=(self.font, 11, "bold"))
         style.map("G.TButton", background=[("active", c["accent_hover"])])
         style.configure("G.TCombobox", fieldbackground=FIELD_BG, foreground=FIELD_FG,
-                        background=c["surface_alt"], arrowcolor=c["text"], padding=4,
+                        background=c["surface_alt"], arrowcolor=c["text"], padding=px(4),
                         font=(self.font, 10))
         style.map("G.TCombobox", fieldbackground=[("readonly", FIELD_BG)],
                   foreground=[("readonly", FIELD_FG)])
@@ -177,16 +197,17 @@ class GoldenRatioApp:
 
     def _panel(self, parent: tk.Misc) -> tk.Frame:
         c = self.colors
-        return tk.Frame(parent, bg=c["surface"], bd=0, highlightthickness=1,
+        return tk.Frame(parent, bg=c["surface"], bd=0, highlightthickness=self._pixels(1),
                         highlightbackground=c["border"])
 
     def _build_ui(self) -> None:
         c = self.colors
-        outer = tk.Frame(self.root, bg=c["background"], padx=14, pady=12)
+        px = self._pixels
+        outer = tk.Frame(self.root, bg=c["background"], padx=px(14), pady=px(12))
         outer.pack(fill="both", expand=True)
 
         header = tk.Frame(outer, bg=c["background"])
-        header.pack(fill="x", pady=(0, 9))
+        header.pack(fill="x", pady=(0, px(9)))
         title = self._text(header, "GoldenRatio", size=19, bold=True,
                            bg=c["background"])
         title.pack(side="left")
@@ -195,80 +216,79 @@ class GoldenRatioApp:
                                 fg=c["text"], activebackground=c["accent"],
                                 activeforeground=c["accent_text"], relief="flat", bd=0,
                                 cursor="hand2", width=3)
-        help_button.pack(side="right", padx=(8, 2), pady=2)
+        help_button.pack(side="right", padx=(px(8), px(2)), pady=px(2))
         self._text(outer, "比率 1 : r の相手の数値（x）を計算", size=9,
-                   bg=c["background"], fg=c["muted"]).pack(anchor="w", pady=(0, 11))
+                   bg=c["background"], fg=c["muted"]).pack(anchor="w", pady=(0, px(11)))
 
         control = self._panel(outer)
-        control.pack(fill="x", pady=(0, 10))
-        area = tk.Frame(control, bg=c["surface"], padx=12, pady=11)
+        control.pack(fill="x", pady=(0, px(10)))
+        area = tk.Frame(control, bg=c["surface"], padx=px(12), pady=px(11))
         area.pack(fill="x")
         top = tk.Frame(area, bg=c["surface"])
         top.pack(fill="x")
-        self._text(top, "入力値", bold=True, size=11).pack(side="left", padx=(0, 9))
+        self._text(top, "入力値", bold=True, size=11).pack(side="left", padx=(0, px(9)))
         self.input_entry = tk.Entry(top, textvariable=self.input_var, justify="right",
                                     width=11, bg=FIELD_BG, fg=FIELD_FG,
                                     insertbackground=FIELD_FG, selectbackground="#C9E7E5",
                                     selectforeground=FIELD_FG,
-                                    font=(self.font, 18, "bold"), relief="flat", bd=4,
+                                    font=(self.font, 18, "bold"), relief="flat", bd=px(4),
                                     highlightbackground=FIELD_BORDER,
-                                    highlightcolor=c["accent"], highlightthickness=1)
-        self.input_entry.pack(side="left", fill="x", expand=True, ipady=1)
+                                    highlightcolor=c["accent"], highlightthickness=px(1))
+        self.input_entry.pack(side="left", fill="x", expand=True, ipady=px(1))
         self.calc_button = ttk.Button(top, text="計算  (Enter)", style="G.TButton",
                                       width=14, command=self.calculate)
-        self.calc_button.pack(side="right", padx=(9, 0))
+        self.calc_button.pack(side="right", padx=(px(9), 0))
         bottom = tk.Frame(area, bg=c["surface"])
-        bottom.pack(fill="x", pady=(10, 0))
+        bottom.pack(fill="x", pady=(px(10), 0))
         self._text(bottom, "小数点以下", size=9, fg=c["muted"]).pack(side="left")
         self.digits_combo = ttk.Combobox(bottom, textvariable=self.digits_var,
                                          values=("0", "1", "2", "3", "4"),
                                          state="readonly", width=3, justify="center",
                                          style="G.TCombobox")
-        self.digits_combo.pack(side="left", padx=(6, 0))
+        self.digits_combo.pack(side="left", padx=(px(6), 0))
         self.digits_combo.bind("<<ComboboxSelected>>", self._on_digits_changed)
         self._text(bottom, "Enterキーでも計算できます", fg=c["muted"], size=9).pack(side="right")
 
         table = self._panel(outer)
         table.pack(fill="x")
-        head = tk.Frame(table, bg=c["surface_alt"], padx=8, pady=8)
-        head.pack(fill="x", padx=1, pady=(1, 3))
+        head = tk.Frame(table, bg=c["surface_alt"], padx=px(8), pady=px(8))
+        head.pack(fill="x", padx=px(1), pady=(px(1), px(3)))
         self._configure_columns(head)
         self._text(head, "比率 (1 : r)", size=9, bold=True,
-                   bg=c["surface_alt"]).grid(row=0, column=0, sticky="w", padx=(3, 2))
+                   bg=c["surface_alt"]).grid(row=0, column=0, sticky="w", padx=(px(3), px(2)))
         self._heading_label(head, self.main_header_var, primary=True).grid(
-            row=0, column=1, sticky="ew", padx=(3, 3))
+            row=0, column=1, sticky="ew", padx=px(3))
         self._heading_label(head, self.other_header_var).grid(
-            row=0, column=2, sticky="ew", padx=(3, 3))
+            row=0, column=2, sticky="ew", padx=px(3))
 
         for i, ratio in enumerate(RATIOS):
             row_bg = c["surface"] if i % 2 == 0 else "#3C3C3C"
-            line = tk.Frame(table, bg=row_bg, padx=8, pady=1)
-            line.pack(fill="x", padx=1)
+            line = tk.Frame(table, bg=row_bg, padx=px(8), pady=px(1))
+            line.pack(fill="x", padx=px(1))
             self._configure_columns(line)
             names = tk.Frame(line, bg=row_bg)
-            names.grid(row=0, column=0, sticky="w", padx=(3, 2))
+            names.grid(row=0, column=0, sticky="w", padx=(px(3), px(2)))
             self._text(names, ratio.name, size=10, bold=True,
                        bg=row_bg).pack(side="left")
             self._text(names, f"{ratio.value:.3f}", size=8, fg=c["muted"],
-                       bg=row_bg).pack(side="left", padx=(5, 0))
+                       bg=row_bg).pack(side="left", padx=(px(5), 0))
             main_var, other_var = tk.StringVar(), tk.StringVar()
             self.results.append((main_var, other_var))
             self._value_box(line, main_var, 1, primary=True)
             self._value_box(line, other_var, 2)
 
         footer = tk.Frame(outer, bg=c["background"])
-        footer.pack(fill="x", pady=(11, 0))
+        footer.pack(fill="x", pady=(px(11), 0))
         self.status_label = tk.Label(footer, textvariable=self.status_var,
                                      bg=c["background"], fg=c["muted"],
-                                     anchor="w", justify="left", wraplength=475,
+                                     anchor="w", justify="left", wraplength=px(425),
                                      font=(self.font, 9))
         self.status_label.pack(fill="x")
 
-    @staticmethod
-    def _configure_columns(container: tk.Frame) -> None:
-        container.columnconfigure(0, minsize=132, weight=0)
-        container.columnconfigure(1, minsize=133, weight=1)
-        container.columnconfigure(2, minsize=133, weight=1)
+    def _configure_columns(self, container: tk.Frame) -> None:
+        container.columnconfigure(0, minsize=self._pixels(132), weight=0)
+        container.columnconfigure(1, minsize=self._pixels(133), weight=1)
+        container.columnconfigure(2, minsize=self._pixels(133), weight=1)
 
     def _heading_label(self, parent: tk.Frame, text_var: tk.StringVar,
                        primary: bool = False) -> tk.Label:
@@ -280,12 +300,13 @@ class GoldenRatioApp:
 
     def _value_box(self, parent: tk.Frame, value_var: tk.StringVar, column: int,
                    primary: bool = False) -> None:
+        px = self._pixels
         frame = tk.Frame(parent, bg=self.colors["accent"] if primary else FIELD_BORDER,
-                         padx=1 if not primary else 2, pady=1 if not primary else 2)
-        frame.grid(row=0, column=column, sticky="ew", padx=(3, 3))
+                         padx=px(2 if primary else 1), pady=px(2 if primary else 1))
+        frame.grid(row=0, column=column, sticky="ew", padx=px(3))
         value_label = tk.Label(frame, textvariable=value_var, bg=FIELD_BG, fg=FIELD_FG,
                                font=(self.font, 12 if primary else 11, "bold"),
-                               anchor="e", padx=8, pady=2, cursor="hand2")
+                               anchor="e", padx=px(8), pady=px(2), cursor="hand2")
         value_label.pack(fill="both", expand=True)
         value_label.bind("<Button-1>", lambda _event, v=value_var: self.copy_value(v.get()))
         self.result_labels.append(value_label)
@@ -362,6 +383,7 @@ class GoldenRatioApp:
 
 
 def main() -> None:
+    enable_windows_dpi_awareness()
     root = tk.Tk()
     GoldenRatioApp(root)
     root.mainloop()

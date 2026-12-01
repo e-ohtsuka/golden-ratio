@@ -15,6 +15,7 @@ def main() -> None:
             sys.executable, "-m", "PyInstaller",
             "--clean", "--noconfirm", "--onefile", "--windowed",
             "--name", "GoldenRatio",
+            "--manifest", str(root / "GoldenRatio.manifest"),
             "--add-data", f"{root / 'design_theme.json'}:.",
             "--distpath", str(root / "dist"),
             "--workpath", str(root / "build" / "pyinstaller"),
