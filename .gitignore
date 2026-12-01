@@ -9,6 +9,7 @@ htmlcov/
 # Build products and local editor state
 build/
 dist/
+*.exe
 *.spec
 .vscode/
 .idea/
